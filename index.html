@@ -25,7 +25,6 @@
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); transition: background 0.25s, color 0.25s; overflow-x: hidden; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; min-height: 100vh; }
   
-  /* --- MENÚ LATERAL --- */
   .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .overlay.active { opacity: 1; pointer-events: auto; }
   .sidebar { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: var(--menu-bg); z-index: 20; box-shadow: 2px 0 10px rgba(0,0,0,0.2); transition: left 0.3s ease; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
@@ -37,7 +36,6 @@
   .submenu button { height: 40px; font-size: 14px; font-weight: 600; border-radius: 8px; text-align: left; padding: 0 15px; background: transparent; color: var(--text-soft); border: 1px solid transparent; cursor: pointer; transition: 0.2s; }
   .submenu button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  /* --- CONTENEDORES DE PANTALLA --- */
   .pantalla { display: none; width: 100%; max-width: 390px; padding: calc(20px + env(safe-area-inset-top)) 18px 30px 18px; flex-direction: column; gap: 12px; z-index: 1; }
   .pantalla.activa { display: flex; }
 
@@ -45,7 +43,6 @@
   .btn-menu { background: transparent; border: none; color: var(--text); font-size: 28px; cursor: pointer; padding: 0 10px 0 0; line-height: 1; }
   h1 { font-size: 22px; margin: 0; color: var(--text); flex: 1; text-align: center; padding-right: 28px;}
 
-  /* --- ELEMENTOS DE DISEÑO --- */
   .tarjeta-principal { background: var(--accent); color: #fff; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 10px rgba(0,122,255,0.3); margin-bottom: 5px; transition: background 0.3s; }
   .tarjeta-label { font-size: 14px; text-transform: uppercase; font-weight: bold; opacity: 0.9; letter-spacing: 1px; }
   .tarjeta-valor { font-size: 36px; font-weight: bold; margin-top: 5px; }
@@ -68,7 +65,6 @@
   button:active { opacity: 0.8; }
   .btn-agregar { height: 48px; font-size: 16px; background: var(--accent); width: 100%; margin-top: 5px; }
 
-  /* --- LISTAS --- */
   .lista-gastos { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .gasto-item { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border); }
   .gasto-info { display: flex; flex-direction: column; }
@@ -81,7 +77,6 @@
   .vacio { text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 20px; font-style: italic; }
   .seccion-titulo { font-size: 18px; font-weight: bold; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 5px; margin-top: 10px;}
 
-  /* --- CALCULADORA 50/30/20 --- */
   .calc-card { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 10px; }
   .calc-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5px; font-size: 16px;}
   .barra-fondo { width: 100%; height: 12px; background: var(--progress-bg); border-radius: 6px; overflow: hidden; margin-top: 8px;}
@@ -156,7 +151,6 @@
     <input id="fecha-gasto" type="date" style="flex: 1;">
   </div>
 
-  <!-- Este menú aparece solo si eligen "Pago Instantáneo" -->
   <div id="div-categoria-instantanea" style="display: none; margin-top: 5px;">
     <select id="subcategoria-instantanea" style="border-color: var(--accent);">
       <option value="necesidad">Instantáneo: Necesidad</option>
@@ -251,15 +245,9 @@ function cambiarPantalla(id) {
   document.getElementById('pantalla-' + id).classList.add('activa');
   if(id === 'calc') actualizarCalculadora();
 }
-
 function verificarPagoInstantaneo() {
   const cat = document.getElementById("categoria-gasto").value;
-  const div = document.getElementById("div-categoria-instantanea");
-  if(cat === "instantaneo") {
-    div.style.display = "block";
-  } else {
-    div.style.display = "none";
-  }
+  document.getElementById("div-categoria-instantanea").style.display = (cat === "instantaneo") ? "block" : "none";
 }
 
 // --- TEMAS ---
@@ -312,7 +300,6 @@ function guardarDatos() {
 function sumarIngreso() {
   const input = document.getElementById("nuevo-ingreso");
   const monto = parseFloat(input.value);
-  
   if (!isNaN(monto) && monto > 0) {
     ingresoTotal += monto;
     input.value = ""; 
@@ -358,7 +345,6 @@ function actualizarCalculadora() {
     document.getElementById("barra-ocio").style.width = "0%";
     return;
   }
-
   const nec = ingresoTotal * 0.50;
   const ocio = ingresoTotal * 0.30;
   const ahorro = ingresoTotal * 0.20;
@@ -384,7 +370,6 @@ function renderizarListas() {
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   const en7Dias = new Date(hoy); en7Dias.setDate(hoy.getDate() + 7);
 
-  // Próximos
   const listaProximos = document.getElementById("lista-proximos");
   Array.from(listaProximos.children).forEach(c => { if(c.id !== "vacio-proximos") c.remove(); });
   const proximos = gastos.filter(g => { const f = new Date(g.fecha + "T00:00:00"); return f <= en7Dias; }).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
@@ -392,56 +377,4 @@ function renderizarListas() {
   document.getElementById("vacio-proximos").style.display = proximos.length === 0 ? "block" : "none";
   proximos.forEach(gasto => {
     const fObj = new Date(gasto.fecha + "T00:00:00");
-    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
-    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
-    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
-
-    listaProximos.innerHTML += `<div class="gasto-item">
-        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
-        <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
-      </div>`;
-  });
-
-  // Todos
-  const listaTodos = document.getElementById("lista-todos");
-  Array.from(listaTodos.children).forEach(c => { if(c.id !== "vacio-todos") c.remove(); });
-  const todos = [...gastos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
-  
-  document.getElementById("vacio-todos").style.display = todos.length === 0 ? "block" : "none";
-  todos.forEach(gasto => {
-    const fObj = new Date(gasto.fecha + "T00:00:00");
-    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
-    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
-    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
-
-    listaTodos.innerHTML += `<div class="gasto-item">
-        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
-        <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
-      </div>`;
-  });
-
-  // Historial
-  const listaHistorial = document.getElementById("lista-historial");
-  Array.from(listaHistorial.children).forEach(c => { if(c.id !== "vacio-historial") c.remove(); });
-  const hist = [...historial].sort((a,b) => b.timestamp - a.timestamp); 
-  
-  document.getElementById("vacio-historial").style.display = hist.length === 0 ? "block" : "none";
-  hist.forEach((gasto, index) => {
-    const fObj = new Date(gasto.timestamp);
-    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
-    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
-    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
-
-    listaHistorial.innerHTML += `<div class="gasto-item" style="opacity:0.8;">
-        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Pagado: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
-        <div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-borrar" onclick="eliminarDelHistorial(${index})">🗑️</button></div>
-      </div>`;
-  });
-}
-
-function agregarGasto() {
-  const nombre = document.getElementById("nombre-gasto").value.trim();
-  const monto = parseFloat(document.getElementById("monto-gasto").value);
-  let categoria = document.getElementById("categoria-gasto").value;
-  const fechaInput = document.getElementById("fecha-gasto");
-  const fecha = fechaInput.value;
+    let catColor = 'var(--instantaneo)'; let catName = 
