@@ -377,4 +377,292 @@ function renderizarListas() {
   document.getElementById("vacio-proximos").style.display = proximos.length === 0 ? "block" : "none";
   proximos.forEach(gasto => {
     const fObj = new Date(gasto.fecha + "T00:00:00");
-    let catColor = 'var(--instantaneo)'; let catName = 
+    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
+    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
+    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
+
+    listaProximos.innerHTML += `<div class="gasto-item">
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
+        <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
+      </div>`;
+  });
+
+  const listaTodos = document.getElementById("lista-todos");
+  Array.from(listaTodos.children).forEach(c => { if(c.id !== "vacio-todos") c.remove(); });
+  const todos = [...gastos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
+  
+  document.getElementById("vacio-todos").style.display = todos.length === 0 ? "block" : "none";
+  todos.forEach(gasto => {
+    const fObj = new Date(gasto.fecha + "T00:00:00");
+    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
+    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
+    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
+
+    listaTodos.innerHTML += `<div class="gasto-item">
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
+        <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
+      </div>`;
+  });
+
+  const listaHistorial = document.getElementById("lista-historial");
+  Array.from(listaHistorial.children).forEach(c => { if(c.id !== "vacio-historial") c.remove(); });
+  const hist = [...historial].sort((a,b) => b.timestamp - a.timestamp); 
+  
+  document.getElementById("vacio-historial").style.display = hist.length === 0 ? "block" : "none";
+  hist.forEach((gasto, index) => {
+    const fObj = new Date(gasto.timestamp);
+    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
+    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
+    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
+
+    listaHistorial.innerHTML += `<div class="gasto-item" style="opacity:0.8;">
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Pagado: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
+        <div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-borrar" onclick="eliminarDelHistorial(${index})">🗑️</button></div>
+      </div>`;
+  });
+}
+
+function agregarGasto() {
+  const nombre = document.getElementById("nombre-gasto").value.trim();
+  const monto = parseFloat(document.getElementById("monto-gasto").value);
+  let categoria = document.getElementById("categoria-gasto").value;
+  const fecha = document.getElementById("fecha-gasto").value;
+
+  if (!nombre || isNaN(monto) || monto <= 0 || !fecha) {
+    alert("Por favor, completa el nombre, el monto y la fecha.");
+    return;
+  }
+
+  // Si es Pago Instantáneo, usamos la subcategoría (necesidad u ocio) pero lo marcamos como pagado de una vez
+  if (categoria === "instantaneo") {
+    categoria = document.getElementById("subcategoria-instantanea").value;
+    
+    // Lo mandamos directo al historial
+    historial.push({
+      nombre: nombre,
+      monto: monto,
+      categoria: categoria,
+      timestamp: Date.now()
+    });
+  } else {
+    // Es un gasto programado normal
+    gastos.push({
+      id: Date.now().toString(),
+      nombre: nombre,
+      monto: monto,
+      categoria: categoria,
+      fecha: fecha
+    });
+  }
+  
+  document.getElementById("nombre-gasto").value = "";
+  document.getElementById("monto-gasto").value = "";
+  
+  renderizarListas();
+  actualizarResumen();
+  actualizarCalculadora();
+  guardarDatos();
+}
+
+function marcarPagado(id) {
+  const index = gastos.findIndex(g => g.id === id
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f8">
+<meta name="color-scheme" content="light dark">
+<title>Mi Presupuesto</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #f2f4f8; --card: #ffffff; --text: #1c1c1e; --text-soft: #636366;
+    --label: #3a3a3c; --border: #c7c7cc; --accent: #007aff;
+    --suma: #34c759; --resta: #ff3b30; --limpiar: #8e8e93; --peligro: #ff3b30;
+    --menu-bg: #ffffff; --progress-bg: #e5e5ea; --necesidad: #007aff; --ocio: #ff9500; --instantaneo: #8e8e93;
+  }
+  body[data-theme="dark"] {
+    --bg: #1c1c1e; --card: #2c2c2e; --text: #f2f2f7; --text-soft: #aeaeb2; --label: #d1d1d6; --border: #3a3a3c; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #636366; --peligro: #ff453a; --menu-bg: #2c2c2e; --progress-bg: #3a3a3c; --necesidad: #0a84ff; --ocio: #ff9f0a; --instantaneo: #8e8e93;
+  }
+  body[data-theme="amoled"] {
+    --bg: #000000; --card: #0a0a0a; --text: #ffffff; --text-soft: #8e8e93; --label: #d1d1d6; --border: #1c1c1e; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #3a3a3c; --peligro: #ff453a; --menu-bg: #000000; --progress-bg: #1c1c1e; --necesidad: #0a84ff; --ocio: #ff9f0a; --instantaneo: #8e8e93;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); transition: background 0.25s, color 0.25s; overflow-x: hidden; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; min-height: 100vh; }
+  
+  .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+  .overlay.active { opacity: 1; pointer-events: auto; }
+  .sidebar { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: var(--menu-bg); z-index: 20; box-shadow: 2px 0 10px rgba(0,0,0,0.2); transition: left 0.3s ease; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .sidebar.open { left: 0; }
+  .sidebar h2 { margin: 0 0 10px 0; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .menu-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 12px 15px; border-radius: 8px; font-size: 15px; font-weight: bold; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .submenu { display: none; flex-direction: column; gap: 6px; margin-top: 5px; padding-left: 10px; }
+  .submenu.active { display: flex; }
+  .submenu button { height: 40px; font-size: 14px; font-weight: 600; border-radius: 8px; text-align: left; padding: 0 15px; background: transparent; color: var(--text-soft); border: 1px solid transparent; cursor: pointer; transition: 0.2s; }
+  .submenu button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .pantalla { display: none; width: 100%; max-width: 390px; padding: calc(20px + env(safe-area-inset-top)) 18px 30px 18px; flex-direction: column; gap: 12px; z-index: 1; }
+  .pantalla.activa { display: flex; }
+
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .btn-menu { background: transparent; border: none; color: var(--text); font-size: 28px; cursor: pointer; padding: 0 10px 0 0; line-height: 1; }
+  h1 { font-size: 22px; margin: 0; color: var(--text); flex: 1; text-align: center; padding-right: 28px;}
+
+  .tarjeta-principal { background: var(--accent); color: #fff; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 10px rgba(0,122,255,0.3); margin-bottom: 5px; transition: background 0.3s; }
+  .tarjeta-label { font-size: 14px; text-transform: uppercase; font-weight: bold; opacity: 0.9; letter-spacing: 1px; }
+  .tarjeta-valor { font-size: 36px; font-weight: bold; margin-top: 5px; }
+  .tarjeta-peligro { background: var(--peligro) !important; box-shadow: 0 4px 10px rgba(255,59,48,0.3) !important; }
+
+  .progress-container { width: 100%; height: 10px; background: var(--progress-bg); border-radius: 5px; margin-top: 10px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--suma); width: 0%; transition: width 0.3s ease, background 0.3s; }
+  .progress-bar.peligro { background: var(--peligro); }
+
+  label { font-size: 14px; color: var(--label); font-weight: 600; margin-top: 5px; display: block; }
+  input, select { width: 100%; height: 48px; font-size: 18px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); outline: none; transition: 0.2s; }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text-soft); }
+  
+  .fila-inputs { display: flex; gap: 10px; }
+  .fila-inputs input:first-child { flex: 2; }
+  .fila-inputs input:last-child { flex: 1; }
+
+  button { cursor: pointer; transition: opacity 0.15s; border: none; font-weight: bold; color: #fff; border-radius: 10px; }
+  button:active { opacity: 0.8; }
+  .btn-agregar { height: 48px; font-size: 16px; background: var(--accent); width: 100%; margin-top: 5px; }
+
+  .lista-gastos { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .gasto-item { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border); }
+  .gasto-info { display: flex; flex-direction: column; }
+  .gasto-nombre { font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 8px;}
+  .gasto-fecha { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+  .gasto-monto { font-weight: bold; font-size: 16px; color: var(--text); }
+  .btn-check { background: var(--suma); color: white; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .btn-borrar { background: transparent; color: var(--resta); font-size: 20px; padding: 0 10px; }
+  
+  .vacio { text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 20px; font-style: italic; }
+  .seccion-titulo { font-size: 18px; font-weight: bold; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 5px; margin-top: 10px;}
+
+  .calc-card { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 10px; }
+  .calc-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5px; font-size: 16px;}
+  .barra-fondo { width: 100%; height: 12px; background: var(--progress-bg); border-radius: 6px; overflow: hidden; margin-top: 8px;}
+  .barra-relleno { height: 100%; width: 0%; transition: width 0.3s; }
+  .texto-necesidad { color: var(--necesidad); }
+  .texto-ocio { color: var(--ocio); }
+  .texto-ahorro { color: var(--suma); }
+  .bg-necesidad { background: var(--necesidad); }
+  .bg-ocio { background: var(--ocio); }
+  .bg-ahorro { background: var(--suma); }
+  .info-extra { font-size: 13px; color: var(--text-soft); margin-top: 5px; }
+</style>
+</head>
+<body data-theme="auto">
+
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<div class="sidebar" id="sidebar">
+  <h2>⚙️ Menú</h2>
+  <button class="menu-btn" onclick="cambiarPantalla('principal'); toggleMenu();">🏠 Inicio</button>
+  <button class="menu-btn" onclick="cambiarPantalla('todos'); toggleMenu();">📋 Ver Todos los Gastos</button>
+  <button class="menu-btn" onclick="cambiarPantalla('historial'); toggleMenu();">📅 Historial de Pagos</button>
+  <button class="menu-btn" onclick="cambiarPantalla('calc'); toggleMenu();">🧮 Calculadora 50/30/20</button>
+  <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+    <button class="menu-btn" onclick="toggleSubmenu()">🎨 Temas <span id="icono-flecha">▼</span></button>
+    <div class="submenu" id="submenu-temas">
+      <button data-mode="auto">🌗 Auto</button>
+      <button data-mode="light">☀️ Claro</button>
+      <button data-mode="dark">🌙 Oscuro</button>
+      <button data-mode="amoled">🖤 AMOLED</button>
+    </div>
+  </div>
+</div>
+
+<div class="pantalla activa" id="pantalla-principal">
+  <div class="header-top">
+    <button class="btn-menu" onclick="toggleMenu()">☰</button>
+    <h1>Mi Presupuesto</h1>
+  </div>
+  <div class="tarjeta-principal" id="tarjeta-disponible">
+    <div class="tarjeta-label">Disponible</div>
+    <div class="tarjeta-valor" id="lbl-restante">$0.00</div>
+    <div class="progress-container"><div class="progress-bar" id="barra-progreso"></div></div>
+  </div>
+  <div style="display: flex; justify-content: space-between; font-size: 14px; color: var(--text-soft); padding: 0 10px;">
+    <span>Ingreso Total: <b id="lbl-ingreso" style="color:var(--text);">$0.00</b></span>
+    <span>Pagado: <b id="lbl-gastado" style="color:var(--text);">$0.00</b></span>
+  </div>
+  <label>Sumar al Ingreso Total:</label>
+  <div class="fila-inputs">
+    <input id="nuevo-ingreso" type="number" inputmode="decimal" step="any" placeholder="Ej. 500">
+    <button class="btn-agregar" onclick="sumarIngreso()" style="flex: 1; margin-top: 0;">Sumar</button>
+  </div>
+  <label>Programar un Gasto o Pago:</label>
+  <div class="fila-inputs">
+    <input id="nombre-gasto" type="text" placeholder="Ej. Luz">
+    <input id="monto-gasto" type="number" inputmode="decimal" step="any" placeholder="$">
+  </div>
+  <div style="display: flex; gap: 10px; margin-top: 5px;">
+    <select id="categoria-gasto" style="flex: 1;" onchange="verificarPagoInstantaneo()">
+      <option value="necesidad">Necesidad</option>
+      <option value="ocio">Ocio</option>
+      <option value="instantaneo">Pago Instantáneo</option>
+    </select>
+    <input id="fecha-gasto" type="date" style="flex: 1;">
+  </div>
+  <div id="div-categoria-instantanea" style="display: none; margin-top: 5px;">
+    <select id="subcategoria-instantanea" style="border-color: var(--accent);">
+      <option value="necesidad">Instantáneo: Necesidad</option>
+      <option value="ocio">Instantáneo: Ocio</option>
+    </select>
+  </div>
+  <button class="btn-agregar" onclick="agregarGasto()">Añadir</button>
+  <div class="seccion-titulo">Pagos Próximos (7 días)</div>
+  <div class="lista-gastos" id="lista-proximos">
+    <div class="vacio" id="vacio-proximos">No hay pagos próximos.</div>
+  </div>
+</div>
+
+<div class="pantalla" id="pantalla-todos">
+  <div class="header-top">
+    <button class="btn-menu" onclick="cambiarPantalla('principal')">←</button>
+    <h1>Todos los Gastos</h1>
+  </div>
+  <p style="color: var(--text-soft); font-size: 14px; text-align: center; margin-top: 0;">Gastos pendientes a futuro.</p>
+  <div class="lista-gastos" id="lista-todos">
+    <div class="vacio" id="vacio-todos">No hay gastos programados.</div>
+  </div>
+</div>
+
+<div class="pantalla" id="pantalla-historial">
+  <div class="header-top">
+    <button class="btn-menu" onclick="cambiarPantalla('principal')">←</button>
+    <h1>Historial</h1>
+  </div>
+  <p style="color: var(--text-soft); font-size: 14px; text-align: center; margin-top: 0;">Pagos completados.</p>
+  <div class="lista-gastos" id="lista-historial">
+    <div class="vacio" id="vacio-historial">Aún no has pagado nada.</div>
+  </div>
+</div>
+
+<div class="pantalla" id="pantalla-calc">
+  <div class="header-top">
+    <button class="btn-menu" onclick="cambiarPantalla('principal')">←</button>
+    <h1>Regla 50/30/20</h1>
+  </div>
+  <p style="text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 0;">Basado en tu Ingreso Total.</p>
+  <div class="calc-card">
+    <div class="calc-header"><span class="texto-necesidad">Necesidades (50%)</span><span class="texto-necesidad" id="calc-val-nec">$0.00</span></div>
+    <div class="barra-fondo"><div class="barra-relleno bg-necesidad" id="barra-nec"></div></div>
+    <div class="info-extra">Gastado: <span id="gastado-nec">$0.00</span></div>
+  </div>
+  <div class="calc-card">
+    <div class="calc-header"><span class="texto-ocio">Ocio (30%)</span><span class="texto-ocio" id="calc-val-ocio">$0.00</span></div>
+    <div class="barra-fondo"><div class="barra-relleno bg-ocio" id="barra-ocio"></div></div>
+    <div class="info-extra">Gastado: <span id="gastado-ocio">$0.00</span></div>
+  </div>
+  <div class="calc-card">
+    <div class="calc-header"><span class="texto-ahorro">Ahorros (20%)</span><span class="texto-ahorro" id="calc-val-ahorro">$0.00</span></div>
+    <div class="barra-fondo"><div class="barra-relleno bg-ahorro" id="barra-ahorro" style="width: 100%;"></div></div>
+  </div>
+</div>
