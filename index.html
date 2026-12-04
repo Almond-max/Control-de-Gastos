@@ -12,13 +12,13 @@
     --bg: #f2f4f8; --card: #ffffff; --text: #1c1c1e; --text-soft: #636366;
     --label: #3a3a3c; --border: #c7c7cc; --accent: #007aff;
     --suma: #34c759; --resta: #ff3b30; --limpiar: #8e8e93; --peligro: #ff3b30;
-    --menu-bg: #ffffff; --progress-bg: #e5e5ea; --necesidad: #007aff; --ocio: #ff9500;
+    --menu-bg: #ffffff; --progress-bg: #e5e5ea; --necesidad: #007aff; --ocio: #ff9500; --instantaneo: #8e8e93;
   }
   body[data-theme="dark"] {
-    --bg: #1c1c1e; --card: #2c2c2e; --text: #f2f2f7; --text-soft: #aeaeb2; --label: #d1d1d6; --border: #3a3a3c; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #636366; --peligro: #ff453a; --menu-bg: #2c2c2e; --progress-bg: #3a3a3c; --necesidad: #0a84ff; --ocio: #ff9f0a;
+    --bg: #1c1c1e; --card: #2c2c2e; --text: #f2f2f7; --text-soft: #aeaeb2; --label: #d1d1d6; --border: #3a3a3c; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #636366; --peligro: #ff453a; --menu-bg: #2c2c2e; --progress-bg: #3a3a3c; --necesidad: #0a84ff; --ocio: #ff9f0a; --instantaneo: #8e8e93;
   }
   body[data-theme="amoled"] {
-    --bg: #000000; --card: #0a0a0a; --text: #ffffff; --text-soft: #8e8e93; --label: #d1d1d6; --border: #1c1c1e; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #3a3a3c; --peligro: #ff453a; --menu-bg: #000000; --progress-bg: #1c1c1e; --necesidad: #0a84ff; --ocio: #ff9f0a;
+    --bg: #000000; --card: #0a0a0a; --text: #ffffff; --text-soft: #8e8e93; --label: #d1d1d6; --border: #1c1c1e; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #3a3a3c; --peligro: #ff453a; --menu-bg: #000000; --progress-bg: #1c1c1e; --necesidad: #0a84ff; --ocio: #ff9f0a; --instantaneo: #8e8e93;
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -135,26 +135,36 @@
     <span>Pagado: <b id="lbl-gastado" style="color:var(--text);">$0.00</b></span>
   </div>
 
-  <!-- NUEVO INGRESO DE DINERO -->
   <label>Sumar al Ingreso Total:</label>
   <div class="fila-inputs">
     <input id="nuevo-ingreso" type="number" inputmode="decimal" step="any" placeholder="Ej. 500">
     <button class="btn-agregar" onclick="sumarIngreso()" style="flex: 1; margin-top: 0;">Sumar</button>
   </div>
 
-  <label>Programar un Pago:</label>
+  <label>Programar un Gasto o Pago:</label>
   <div class="fila-inputs">
     <input id="nombre-gasto" type="text" placeholder="Ej. Luz">
     <input id="monto-gasto" type="number" inputmode="decimal" step="any" placeholder="$">
   </div>
+  
   <div style="display: flex; gap: 10px; margin-top: 5px;">
-    <select id="categoria-gasto" style="flex: 1;">
+    <select id="categoria-gasto" style="flex: 1;" onchange="verificarPagoInstantaneo()">
       <option value="necesidad">Necesidad</option>
       <option value="ocio">Ocio</option>
+      <option value="instantaneo">Pago Instantáneo</option>
     </select>
     <input id="fecha-gasto" type="date" style="flex: 1;">
   </div>
-  <button class="btn-agregar" onclick="agregarGasto()">Añadir Gasto</button>
+
+  <!-- Este menú aparece solo si eligen "Pago Instantáneo" -->
+  <div id="div-categoria-instantanea" style="display: none; margin-top: 5px;">
+    <select id="subcategoria-instantanea" style="border-color: var(--accent);">
+      <option value="necesidad">Instantáneo: Necesidad</option>
+      <option value="ocio">Instantáneo: Ocio</option>
+    </select>
+  </div>
+
+  <button class="btn-agregar" onclick="agregarGasto()">Añadir</button>
 
   <div class="seccion-titulo">Pagos Próximos (7 días)</div>
   <div class="lista-gastos" id="lista-proximos">
@@ -195,7 +205,7 @@
     <h1>Regla 50/30/20</h1>
   </div>
   
-  <p style="text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 0;">Distribuye tu ingreso según tu presupuesto.</p>
+  <p style="text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 0;">Basado en tu Ingreso Total.</p>
 
   <div class="calc-card">
     <div class="calc-header">
@@ -240,6 +250,16 @@ function cambiarPantalla(id) {
   document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa'));
   document.getElementById('pantalla-' + id).classList.add('activa');
   if(id === 'calc') actualizarCalculadora();
+}
+
+function verificarPagoInstantaneo() {
+  const cat = document.getElementById("categoria-gasto").value;
+  const div = document.getElementById("div-categoria-instantanea");
+  if(cat === "instantaneo") {
+    div.style.display = "block";
+  } else {
+    div.style.display = "none";
+  }
 }
 
 // --- TEMAS ---
@@ -295,7 +315,7 @@ function sumarIngreso() {
   
   if (!isNaN(monto) && monto > 0) {
     ingresoTotal += monto;
-    input.value = ""; // Limpiar la caja
+    input.value = ""; 
     actualizarResumen();
   } else {
     alert("Ingresa un monto válido para sumar.");
@@ -364,6 +384,7 @@ function renderizarListas() {
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   const en7Dias = new Date(hoy); en7Dias.setDate(hoy.getDate() + 7);
 
+  // Próximos
   const listaProximos = document.getElementById("lista-proximos");
   Array.from(listaProximos.children).forEach(c => { if(c.id !== "vacio-proximos") c.remove(); });
   const proximos = gastos.filter(g => { const f = new Date(g.fecha + "T00:00:00"); return f <= en7Dias; }).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
@@ -371,13 +392,17 @@ function renderizarListas() {
   document.getElementById("vacio-proximos").style.display = proximos.length === 0 ? "block" : "none";
   proximos.forEach(gasto => {
     const fObj = new Date(gasto.fecha + "T00:00:00");
-    const colorCat = gasto.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)';
+    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
+    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
+    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
+
     listaProximos.innerHTML += `<div class="gasto-item">
-        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${colorCat}">${gasto.categoria.toUpperCase()}</b></span></div>
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
         <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
       </div>`;
   });
 
+  // Todos
   const listaTodos = document.getElementById("lista-todos");
   Array.from(listaTodos.children).forEach(c => { if(c.id !== "vacio-todos") c.remove(); });
   const todos = [...gastos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
@@ -385,13 +410,17 @@ function renderizarListas() {
   document.getElementById("vacio-todos").style.display = todos.length === 0 ? "block" : "none";
   todos.forEach(gasto => {
     const fObj = new Date(gasto.fecha + "T00:00:00");
-    const colorCat = gasto.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)';
+    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
+    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
+    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
+
     listaTodos.innerHTML += `<div class="gasto-item">
-        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${colorCat}">${gasto.categoria.toUpperCase()}</b></span></div>
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
         <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
       </div>`;
   });
 
+  // Historial
   const listaHistorial = document.getElementById("lista-historial");
   Array.from(listaHistorial.children).forEach(c => { if(c.id !== "vacio-historial") c.remove(); });
   const hist = [...historial].sort((a,b) => b.timestamp - a.timestamp); 
@@ -399,9 +428,12 @@ function renderizarListas() {
   document.getElementById("vacio-historial").style.display = hist.length === 0 ? "block" : "none";
   hist.forEach((gasto, index) => {
     const fObj = new Date(gasto.timestamp);
-    const colorCat = gasto.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)';
+    let catColor = 'var(--instantaneo)'; let catName = 'INSTANTÁNEO';
+    if(gasto.categoria === 'necesidad') { catColor = 'var(--necesidad)'; catName = 'NECESIDAD'; }
+    if(gasto.categoria === 'ocio') { catColor = 'var(--ocio)'; catName = 'OCIO'; }
+
     listaHistorial.innerHTML += `<div class="gasto-item" style="opacity:0.8;">
-        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Pagado: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${colorCat}">${gasto.categoria.toUpperCase()}</b></span></div>
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Pagado: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} • <b style="color:${catColor}">${catName}</b></span></div>
         <div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-borrar" onclick="eliminarDelHistorial(${index})">🗑️</button></div>
       </div>`;
   });
@@ -410,62 +442,6 @@ function renderizarListas() {
 function agregarGasto() {
   const nombre = document.getElementById("nombre-gasto").value.trim();
   const monto = parseFloat(document.getElementById("monto-gasto").value);
-  const categoria = document.getElementById("categoria-gasto").value;
+  let categoria = document.getElementById("categoria-gasto").value;
   const fechaInput = document.getElementById("fecha-gasto");
   const fecha = fechaInput.value;
-
-  if (!nombre || isNaN(monto) || monto <= 0 || !fecha) {
-    alert("Por favor, completa el nombre, el monto y la fecha.");
-    return;
-  }
-
-  gastos.push({
-    id: Date.now().toString(),
-    nombre: nombre,
-    monto: monto,
-    categoria: categoria,
-    fecha: fecha
-  });
-  
-  document.getElementById("nombre-gasto").value = "";
-  document.getElementById("monto-gasto").value = "";
-  
-  renderizarListas();
-  guardarDatos();
-}
-
-function marcarPagado(id) {
-  const index = gastos.findIndex(g => g.id === id);
-  if (index !== -1) {
-    const gastoPagado = gastos[index];
-    
-    historial.push({
-      nombre: gastoPagado.nombre,
-      monto: gastoPagado.monto,
-      categoria: gastoPagado.categoria,
-      timestamp: Date.now()
-    });
-
-    gastos.splice(index, 1);
-    
-    renderizarListas();
-    actualizarResumen();
-    actualizarCalculadora();
-  }
-}
-
-function eliminarDelHistorial(index) {
-  if(confirm("¿Seguro que quieres eliminar este registro del historial? El dinero volverá a tu presupuesto.")) {
-    historial.splice(index, 1);
-    renderizarListas();
-    actualizarResumen();
-    actualizarCalculadora();
-  }
-}
-
-// --- INICIALIZAR ---
-document.getElementById("fecha-gasto").valueAsDate = new Date();
-actualizarResumen();
-</script>
-</body>
-</html>
