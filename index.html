@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f8">
+<meta name="color-scheme" content="light dark">
+<title>Mi Presupuesto</title>
+<style>
+  :root {
+    --bg: #f2f4f8; --card: #ffffff; --text: #1c1c1e; --text-soft: #636366;
+    --label: #3a3a3c; --border: #c7c7cc; --accent: #007aff;
+    --suma: #34c759; --resta: #ff3b30; --limpiar: #8e8e93; --peligro: #ff3b30;
+  }
+  body[data-theme="dark"] {
+    --bg: #1c1c1e; --card: #2c2c2e; --text: #f2f2f7; --text-soft: #aeaeb2; --label: #d1d1d6; --border: #3a3a3c; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #636366; --peligro: #ff453a;
+  }
+  body[data-theme="amoled"] {
+    --bg: #000000; --card: #0a0a0a; --text: #ffffff; --text-soft: #8e8e93; --label: #d1d1d6; --border: #1c1c1e; --accent: #0a84ff; --suma: #30d158; --resta: #ff453a; --limpiar: #3a3a3c; --peligro: #ff453a;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); transition: background 0.25s, color 0.25s; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; min-height: 100vh; }
+  
+  .app {
+    width: 100%; max-width: 390px;
+    padding: calc(20px + env(safe-area-inset-top)) 18px 30px 18px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  h1 { font-size: 22px; margin: 0 0 6px 0; color: var(--text); text-align: center; }
+
+  .theme-selector {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 6px; margin-bottom: 4px;
+  }
+  .theme-selector button {
+    height: 40px; font-size: 11px; font-weight: 600; border-radius: 8px;
+    background: transparent; color: var(--text-soft); border: 1px solid transparent; cursor: pointer; transition: 0.2s;
+  }
+  .theme-selector button.active { background: var(--accent); color: #fff; }
+
+  .resumen {
+    display: flex; justify-content: space-between; background: var(--card); padding: 15px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 5px;
+  }
+  .resumen-item { display: flex; flex-direction: column; }
+  .resumen-label { font-size: 12px; color: var(--text-soft); text-transform: uppercase; font-weight: bold; }
+  .resumen-valor { font-size: 18px; font-weight: bold; color: var(--text); }
+  .texto-peligro { color: var(--peligro) !important; }
+
+  label { font-size: 14px; color: var(--label); font-weight: 600; margin-top: 5px; display: block; }
+  input {
+    width: 100%; height: 48px; font-size: 18px; padding: 0 12px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); outline: none; transition: 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text-soft); }
+
+  .fila-inputs { display: flex; gap: 10px; }
+  .fila-inputs input:first-child { flex: 2; }
+  .fila-inputs input:last-child { flex: 1; }
+
+  button { cursor: pointer; transition: opacity 0.15s; border: none; font-weight: bold; color: #fff; border-radius: 10px; }
+  button:active { opacity: 0.8; }
+  
+  .btn-agregar { height: 48px; font-size: 16px; background: var(--accent); width: 100%; margin-top: 5px; }
+  .btn-limpiar { height: 44px; font-size: 14px; background: var(--limpiar); width: 100%; margin-top: 20px; }
+
+  .lista-gastos { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .gasto-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card); padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .gasto-nombre { font-weight: bold; font-size: 15px; }
+  .gasto-monto { font-weight: bold; font-size: 16px; color: var(--text); }
+  .btn-borrar { background: transparent; color: var(--resta); font-size: 20px; padding: 0 10px; }
+
+  .vacio { text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 20px; font-style: italic; }
+</style>
+</head>
+<body data-theme="auto">
+<div class="app">
+  <h1>Mi Presupuesto</h1>
+
+  <div class="theme-selector">
+    <button data-mode="auto">Auto</button>
+    <button data-mode="light">Claro</button>
+    <button data-mode="dark">Oscuro</button>
+    <button data-mode="amoled">AMOLED</button>
+  </div>
+
+  <!-- Resumen Financiero -->
+  <div class="resumen">
+    <div class="resumen-item">
+      <span class="resumen-label">Ingreso</span>
+      <span class="resumen-valor" id="lbl-ingreso">$0.00</span>
+    </div>
+    <div class="resumen-item">
+      <span class="resumen-label">Gastado</span>
+      <span class="resumen-valor" id="lbl-gastado">$0.00</span>
+    </div>
+    <div class="resumen-item">
+      <span class="resumen-label">Restante</span>
+      <span class="resumen-valor" id="lbl-restante">$0.00</span>
+    </div>
+  </div>
+
+  <!-- Configurar Ingreso -->
+  <label for="ingreso">Ingreso Mensual Total ($):</label>
+  <input id="ingreso" type="number" inputmode="decimal" step="any" placeholder="Ej. 1000" oninput="actualizarResumen()">
+
+  <!-- Agregar Gasto -->
+  <label>Agregar un Gasto:</label>
+  <div class="fila-inputs">
+    <input id="nombre-gasto" type="text" placeholder="Ej. Luz" onkeypress="if(event.key==='Enter') agregarGasto()">
+    <input id="monto-gasto" type="number" inputmode="decimal" step="any" placeholder="$" onkeypress="if(event.key==='Enter') agregarGasto()">
+  </div>
+  <button class="btn-agregar" onclick="agregarGasto()">Añadir Gasto</button>
+
+  <!-- Lista de Gastos -->
+  <div class="lista-gastos" id="lista-gastos">
+    <div class="vacio" id="texto-vacio">No hay gastos registrados aún.</div>
+  </div>
+
+  <button class="btn-limpiar" onclick="limpiarTodo()">Borrar Todo el Presupuesto</button>
+</div>
+
+<script>
+// --- PREVENIR DESTELLO Y CARGAR TEMA ---
+(function() {
+  const savedTheme = localStorage.getItem("budget-theme") || "auto";
+  let effective = savedTheme;
+  if (savedTheme === "auto") { effective = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  const colors = { light: "#f2f4f8", dark: "#1c1c1e", amoled: "#000000" };
+  document.documentElement.style.backgroundColor = colors[effective] || "#f2f4f8";
+})();
+
+const THEME_KEY = "budget-theme";
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+const buttons = document.querySelectorAll(".theme-selector button");
+const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
+const THEME_COLORS = { light: "#f2f4f8", dark: "#1c1c1e", amoled: "#000000" };
+
+function applyTheme(mode) {
+  let effective = mode;
+  if (mode === "auto") { effective = mediaDark.matches ? "dark" : "light"; }
+  document.body.setAttribute("data-theme", effective);
+  document.documentElement.style.backgroundColor = THEME_COLORS[effective] || "#f2f4f8";
+  if (themeMeta) themeMeta.setAttribute("content", THEME_COLORS[effective] || "#f2f4f8");
+  buttons.forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+}
+function setTheme(mode) { localStorage.setItem(THEME_KEY, mode); applyTheme(mode); }
+buttons.forEach(b => { b.addEventListener("click", () => setTheme(b.dataset.mode)); });
+mediaDark.addEventListener("change", () => { const saved = localStorage.getItem(THEME_KEY) || "auto"; if (saved === "auto") applyTheme("auto"); });
+setTheme(localStorage.getItem(THEME_KEY) || "auto");
+
+// --- LÓGICA DE PRESUPUESTO ---
+let gastos = JSON.parse(localStorage.getItem("mis-gastos")) || [];
+let ingresoMensual = parseFloat(localStorage.getItem("mi-ingreso")) || 0;
+
+const formato = (n) => n.toLocaleString("es-PA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function guardarDatos() {
+  localStorage.setItem("mis-gastos", JSON.stringify(gastos));
+  localStorage.setItem("mi-ingreso", ingresoMensual);
+}
+
+function actualizarResumen() {
+  // Leer el input de ingreso
+  const inputIngreso = document.getElementById("ingreso").value;
+  ingresoMensual = parseFloat(inputIngreso) || 0;
+  
+  // Calcular totales
+  let totalGastado = gastos.reduce((sum, g) => sum + g.monto, 0);
+  let restante = ingresoMensual - totalGastado;
+
+  // Actualizar pantalla
+  document.getElementById("lbl-ingreso").textContent = "$" + formato(ingresoMensual);
+  document.getElementById("lbl-gastado").textContent = "$" + formato(totalGastado);
+  
+  const lblRestante = document.getElementById("lbl-restante");
+  lblRestante.textContent = "$" + formato(restante);
+  
+  // Pintar de rojo si está en negativo
+  if (restante < 0) {
+    lblRestante.classList.add("texto-peligro");
+  } else {
+    lblRestante.classList.remove("texto-peligro");
+  }
+
+  guardarDatos();
+}
+
+function renderizarGastos() {
+  const lista = document.getElementById("lista-gastos");
+  const vacio = document.getElementById("texto-vacio");
+  
+  // Limpiar lista actual (excepto el texto vacío)
+  Array.from(lista.children).forEach(child => {
+    if (child.id !== "texto-vacio") child.remove();
+  });
+
+  if (gastos.length === 0) {
+    vacio.style.display = "block";
+  } else {
+    vacio.style.display = "none";
+    gastos.forEach((gasto, index) => {
+      const div = document.createElement("div");
+      div.className = "gasto-item";
+      div.innerHTML = `
+        <span class="gasto-nombre">${gasto.nombre}</span>
+        <div style="display:flex; align-items:center;">
+          <span class="gasto-monto">$${formato(gasto.monto)}</span>
+          <button class="btn-borrar" onclick="eliminarGasto(${index})">✕</button>
+        </div>
+      `;
+      lista.appendChild(div);
+    });
+  }
+}
+
+function agregarGasto() {
+  const nombreInput = document.getElementById("nombre-gasto");
+  const montoInput = document.getElementById("monto-gasto");
+  
+  const nombre = nombreInput.value.trim();
+  const monto = parseFloat(montoInput.value);
+
+  if (!nombre || isNaN(monto) || monto <= 0) {
+    alert("Por favor, ingresa un nombre y un monto válido.");
+    return;
+  }
+
+  gastos.push({ nombre: nombre, monto: monto });
+  
+  // Limpiar inputs
+  nombreInput.value = "";
+  montoInput.value = "";
+  nombreInput.focus();
+
+  renderizarGastos();
+  actualizarResumen();
+}
+
+function eliminarGasto(index) {
+  gastos.splice(index, 1);
+  renderizarGastos();
+  actualizarResumen();
+}
+
+function limpiarTodo() {
+  if (confirm("¿Seguro que quieres borrar todos los gastos y el ingreso?")) {
+    gastos = [];
+    ingresoMensual = 0;
+    document.getElementById("ingreso").value = "";
+    renderizarGastos();
+    actualizarResumen();
+  }
+}
+
+// --- INICIALIZAR ---
+document.getElementById("ingreso").value = ingresoMensual > 0 ? ingresoMensual : "";
+renderizarGastos();
+actualizarResumen();
+</script>
+</body>
+</html>
