@@ -37,12 +37,15 @@
   .submenu button { height: 40px; font-size: 14px; font-weight: 600; border-radius: 8px; text-align: left; padding: 0 15px; background: transparent; color: var(--text-soft); border: 1px solid transparent; cursor: pointer; transition: 0.2s; }
   .submenu button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  /* --- APP PRINCIPAL --- */
-  .app { width: 100%; max-width: 390px; padding: calc(20px + env(safe-area-inset-top)) 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; z-index: 1; }
+  /* --- CONTENEDORES DE PANTALLA --- */
+  .pantalla { display: none; width: 100%; max-width: 390px; padding: calc(20px + env(safe-area-inset-top)) 18px 30px 18px; flex-direction: column; gap: 12px; z-index: 1; }
+  .pantalla.activa { display: flex; }
+
   .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
   .btn-menu { background: transparent; border: none; color: var(--text); font-size: 28px; cursor: pointer; padding: 0 10px 0 0; line-height: 1; }
   h1 { font-size: 22px; margin: 0; color: var(--text); flex: 1; text-align: center; padding-right: 28px;}
 
+  /* --- ELEMENTOS DE DISEÑO --- */
   .tarjeta-principal { background: var(--accent); color: #fff; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 4px 10px rgba(0,122,255,0.3); margin-bottom: 5px; transition: background 0.3s; }
   .tarjeta-label { font-size: 14px; text-transform: uppercase; font-weight: bold; opacity: 0.9; letter-spacing: 1px; }
   .tarjeta-valor { font-size: 36px; font-weight: bold; margin-top: 5px; }
@@ -65,6 +68,7 @@
   button:active { opacity: 0.8; }
   .btn-agregar { height: 48px; font-size: 16px; background: var(--accent); width: 100%; margin-top: 5px; }
 
+  /* --- LISTAS --- */
   .lista-gastos { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .gasto-item { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border); }
   .gasto-info { display: flex; flex-direction: column; }
@@ -74,7 +78,9 @@
   .btn-check { background: var(--suma); color: white; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; }
   
   .vacio { text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 20px; font-style: italic; }
-  .oculto { display: none !important; }
+  
+  /* Título de sección */
+  .seccion-titulo { font-size: 18px; font-weight: bold; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 5px; margin-top: 10px;}
 </style>
 </head>
 <body data-theme="auto">
@@ -83,19 +89,23 @@
 <div class="sidebar" id="sidebar">
   <h2>⚙️ Menú</h2>
   
-  <button class="menu-btn" onclick="toggleSubmenu()">🎨 Temas <span id="icono-flecha">▼</span></button>
-  <div class="submenu" id="submenu-temas">
-    <button data-mode="auto">🌗 Auto</button>
-    <button data-mode="light">☀️ Claro</button>
-    <button data-mode="dark">🌙 Oscuro</button>
-    <button data-mode="amoled">🖤 AMOLED</button>
-  </div>
+  <button class="menu-btn" onclick="cambiarPantalla('principal'); toggleMenu();">🏠 Inicio</button>
+  <button class="menu-btn" onclick="cambiarPantalla('todos'); toggleMenu();">📋 Ver Todos los Gastos</button>
+  <button class="menu-btn" onclick="cambiarPantalla('historial'); toggleMenu();">📅 Historial de Pagos</button>
 
-  <button class="menu-btn" onclick="alert('Próximamente: Ver todos los gastos y editarlos.')">📋 Ver Todos los Gastos</button>
-  <button class="menu-btn" onclick="alert('Próximamente: Aquí verás tu historial de pagos.')">📅 Historial de Pagos</button>
+  <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+    <button class="menu-btn" onclick="toggleSubmenu()">🎨 Temas <span id="icono-flecha">▼</span></button>
+    <div class="submenu" id="submenu-temas">
+      <button data-mode="auto">🌗 Auto</button>
+      <button data-mode="light">☀️ Claro</button>
+      <button data-mode="dark">🌙 Oscuro</button>
+      <button data-mode="amoled">🖤 AMOLED</button>
+    </div>
+  </div>
 </div>
 
-<div class="app">
+<!-- PANTALLA 1: PRINCIPAL -->
+<div class="pantalla activa" id="pantalla-principal">
   <div class="header-top">
     <button class="btn-menu" onclick="toggleMenu()">☰</button>
     <h1>Mi Presupuesto</h1>
@@ -125,15 +135,40 @@
     <button class="btn-agregar" onclick="agregarGasto()" style="flex: 1; margin-top: 0;">Añadir</button>
   </div>
 
-  <h3 style="margin-top: 15px; font-size: 16px; color: var(--text-soft);">Pagos Próximos (7 días)</h3>
+  <div class="seccion-titulo">Pagos Próximos (7 días)</div>
+  <div class="lista-gastos" id="lista-proximos">
+    <div class="vacio" id="vacio-proximos">No hay pagos próximos.</div>
+  </div>
+</div>
+
+<!-- PANTALLA 2: TODOS LOS GASTOS -->
+<div class="pantalla" id="pantalla-todos">
+  <div class="header-top">
+    <button class="btn-menu" onclick="cambiarPantalla('principal')">←</button>
+    <h1>Todos los Gastos</h1>
+  </div>
+  <p style="color: var(--text-soft); font-size: 14px; text-align: center; margin-top: 0;">Gastos pendientes a futuro.</p>
   
-  <div class="lista-gastos" id="lista-gastos">
-    <div class="vacio" id="texto-vacio">No hay pagos próximos.</div>
+  <div class="lista-gastos" id="lista-todos">
+    <div class="vacio" id="vacio-todos">No hay gastos programados.</div>
+  </div>
+</div>
+
+<!-- PANTALLA 3: HISTORIAL -->
+<div class="pantalla" id="pantalla-historial">
+  <div class="header-top">
+    <button class="btn-menu" onclick="cambiarPantalla('principal')">←</button>
+    <h1>Historial</h1>
+  </div>
+  <p style="color: var(--text-soft); font-size: 14px; text-align: center; margin-top: 0;">Pagos completados.</p>
+  
+  <div class="lista-gastos" id="lista-historial">
+    <div class="vacio" id="vacio-historial">Aún no has pagado nada.</div>
   </div>
 </div>
 
 <script>
-// --- LÓGICA DEL MENÚ Y SUBMENÚ ---
+// --- NAVEGACIÓN Y MENÚ ---
 function toggleMenu() {
   document.getElementById("sidebar").classList.toggle("open");
   document.getElementById("overlay").classList.toggle("active");
@@ -143,6 +178,10 @@ function toggleSubmenu() {
   const flecha = document.getElementById("icono-flecha");
   submenu.classList.toggle("active");
   flecha.textContent = submenu.classList.contains("active") ? "▲" : "▼";
+}
+function cambiarPantalla(id) {
+  document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa'));
+  document.getElementById('pantalla-' + id).classList.add('activa');
 }
 
 // --- TEMAS ---
@@ -171,28 +210,24 @@ buttons.forEach(b => { b.addEventListener("click", () => setTheme(b.dataset.mode
 mediaDark.addEventListener("change", () => { const saved = localStorage.getItem(THEME_KEY) || "auto"; if (saved === "auto") applyTheme("auto"); });
 setTheme(localStorage.getItem(THEME_KEY) || "auto");
 
-// --- LÓGICA DE PRESUPUESTO ---
+// --- LÓGICA DE DATOS ---
 let gastos = JSON.parse(localStorage.getItem("mis-gastos")) || [];
+let historial = JSON.parse(localStorage.getItem("mi-historial")) || [];
 let ingresoMensual = parseFloat(localStorage.getItem("mi-ingreso")) || 0;
 
 const formato = (n) => n.toLocaleString("es-PA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function obtenerEmoji(nombre) {
   const n = nombre.toLowerCase();
-  if (n.includes("luz") || n.includes("electricidad")) return "💡";
-  if (n.includes("agua")) return "💧";
-  if (n.includes("comida") || n.includes("super") || n.includes("mercado")) return "🍔";
-  if (n.includes("alquiler") || n.includes("casa") || n.includes("renta")) return "🏠";
-  if (n.includes("internet") || n.includes("wifi") || n.includes("celular")) return "🌐";
-  if (n.includes("transporte") || n.includes("gasolina") || n.includes("bus")) return "🚌";
-  if (n.includes("salud") || n.includes("medicina")) return "💊";
-  if (n.includes("ropa")) return "👕";
-  if (n.includes("netflix") || n.includes("spotify") || n.includes("disney")) return "📺";
-  return "💸";
+  if (n.includes("luz")) return "💡"; if (n.includes("agua")) return "💧";
+  if (n.includes("comida") || n.includes("super")) return "🍔"; if (n.includes("alquiler") || n.includes("renta")) return "🏠";
+  if (n.includes("internet") || n.includes("wifi")) return "🌐"; if (n.includes("transporte") || n.includes("gasolina")) return "🚌";
+  if (n.includes("netflix") || n.includes("spotify")) return "📺"; return "💸";
 }
 
 function guardarDatos() {
   localStorage.setItem("mis-gastos", JSON.stringify(gastos));
+  localStorage.setItem("mi-historial", JSON.stringify(historial));
   localStorage.setItem("mi-ingreso", ingresoMensual);
 }
 
@@ -200,19 +235,12 @@ function actualizarResumen() {
   const inputIngreso = document.getElementById("ingreso").value;
   ingresoMensual = parseFloat(inputIngreso) || 0;
   
-  // Solo restamos los gastos que ya están marcados como pagados (pero para esta versión usaremos el check directo)
-  // Nota: Como el check los borra de la lista de próximos, el total restante se actualizará al pagar.
-  
-  let totalGastado = gastos.filter(g => g.pagado).reduce((sum, g) => sum + g.monto, 0); 
-  // (Como los pagados se van al historial, en la pantalla principal la lista solo tiene pendientes. 
-  // Para simplificar, el "Disponible" bajará cuando des check, pero como se borra de la vista, 
-  // el restante se calculará sumando los pagados históricos).
-  
-  // Para esta versión, el restante se calcula con lo que el usuario ya pagó (simulado aquí).
-  let restante = ingresoMensual - totalGastado;
+  // Sumar lo que ya está en el historial
+  let totalPagado = historial.reduce((sum, g) => sum + g.monto, 0); 
+  let restante = ingresoMensual - totalPagado;
 
   document.getElementById("lbl-ingreso").textContent = "$" + formato(ingresoMensual);
-  document.getElementById("lbl-gastado").textContent = "$" + formato(totalGastado);
+  document.getElementById("lbl-gastado").textContent = "$" + formato(totalPagado);
   
   const lblRestante = document.getElementById("lbl-restante");
   const tarjeta = document.getElementById("tarjeta-disponible");
@@ -220,117 +248,115 @@ function actualizarResumen() {
   
   lblRestante.textContent = "$" + formato(restante);
   
-  let porcentaje = ingresoMensual > 0 ? (totalGastado / ingresoMensual) * 100 : 0;
+  let porcentaje = ingresoMensual > 0 ? (totalPagado / ingresoMensual) * 100 : 0;
   if (porcentaje > 100) porcentaje = 100;
   barra.style.width = porcentaje + "%";
 
   if (restante < 0) {
-    tarjeta.classList.add("tarjeta-peligro");
-    barra.classList.add("peligro");
+    tarjeta.classList.add("tarjeta-peligro"); barra.classList.add("peligro");
   } else {
-    tarjeta.classList.remove("tarjeta-peligro");
-    barra.classList.remove("peligro");
+    tarjeta.classList.remove("tarjeta-peligro"); barra.classList.remove("peligro");
   }
   guardarDatos();
 }
 
-function renderizarGastosProximos() {
-  const lista = document.getElementById("lista-gastos");
-  const vacio = document.getElementById("texto-vacio");
+function renderizarListas() {
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const en7Dias = new Date(hoy); en7Dias.setDate(hoy.getDate() + 7);
+
+  // Lista Próximos
+  const listaProximos = document.getElementById("lista-proximos");
+  Array.from(listaProximos.children).forEach(c => { if(c.id !== "vacio-proximos") c.remove(); });
+  const proximos = gastos.filter(g => { const f = new Date(g.fecha + "T00:00:00"); return f <= en7Dias; }).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
   
-  Array.from(lista.children).forEach(child => {
-    if (child.id !== "texto-vacio") child.remove();
+  document.getElementById("vacio-proximos").style.display = proximos.length === 0 ? "block" : "none";
+  proximos.forEach(gasto => {
+    const fObj = new Date(gasto.fecha + "T00:00:00");
+    listaProximos.innerHTML += `<div class="gasto-item">
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })}</span></div>
+        <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
+      </div>`;
   });
 
-  const hoy = new Date();
-  hoy.setHours(0,0,0,0);
+  // Lista Todos
+  const listaTodos = document.getElementById("lista-todos");
+  Array.from(listaTodos.children).forEach(c => { if(c.id !== "vacio-todos") c.remove(); });
+  const todos = [...gastos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
   
-  const en7Dias = new Date(hoy);
-  en7Dias.setDate(hoy.getDate() + 7);
-
-  // Filtrar gastos que no están pagados y vencen en los próximos 7 días
-  const proximos = gastos.filter(g => {
-    if (g.pagado) return false;
-    const fechaGasto = new Date(g.fecha + "T00:00:00");
-    return fechaGasto <= en7Dias; // Mostrar los de hoy y los próximos 7 días
+  document.getElementById("vacio-todos").style.display = todos.length === 0 ? "block" : "none";
+  todos.forEach(gasto => {
+    const fObj = new Date(gasto.fecha + "T00:00:00");
+    listaTodos.innerHTML += `<div class="gasto-item">
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Vence: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })}</span></div>
+        <div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button></div>
+      </div>`;
   });
 
-  // Ordenar por fecha
-  proximos.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
-
-  if (proximos.length === 0) {
-    vacio.style.display = "block";
-  } else {
-    vacio.style.display = "none";
-    proximos.forEach((gasto, index) => {
-      const fechaObj = new Date(gasto.fecha + "T00:00:00");
-      const dia = fechaObj.getDate();
-      const mes = fechaObj.toLocaleString('es', { month: 'short' });
-      
-      const div = document.createElement("div");
-      div.className = "gasto-item";
-      div.innerHTML = `
-        <div class="gasto-info">
-          <span class="gasto-nombre"><span>${obtenerEmoji(gasto.nombre)}</span> ${gasto.nombre}</span>
-          <span class="gasto-fecha">Vence: ${dia} ${mes}</span>
-        </div>
-        <div style="display:flex; align-items:center; gap: 10px;">
-          <span class="gasto-monto">$${formato(gasto.monto)}</span>
-          <button class="btn-check" onclick="marcarPagado('${gasto.id}')">✓</button>
-        </div>
-      `;
-      lista.appendChild(div);
-    });
-  }
+  // Lista Historial
+  const listaHistorial = document.getElementById("lista-historial");
+  Array.from(listaHistorial.children).forEach(c => { if(c.id !== "vacio-historial") c.remove(); });
+  const hist = [...historial].sort((a,b) => b.timestamp - a.timestamp); // Más recientes primero
+  
+  document.getElementById("vacio-historial").style.display = hist.length === 0 ? "block" : "none";
+  hist.forEach(gasto => {
+    const fObj = new Date(gasto.timestamp);
+    listaHistorial.innerHTML += `<div class="gasto-item" style="opacity:0.8;">
+        <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Pagado: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} - ${fObj.getHours()}:${fObj.getMinutes().toString().padStart(2,'0')}</span></div>
+        <div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(gasto.monto)}</span></div>
+      </div>`;
+  });
 }
 
 function agregarGasto() {
   const nombre = document.getElementById("nombre-gasto").value.trim();
   const monto = parseFloat(document.getElementById("monto-gasto").value);
-  const fecha = document.getElementById("fecha-gasto").value;
+  const fechaInput = document.getElementById("fecha-gasto");
+  const fecha = fechaInput.value;
 
   if (!nombre || isNaN(monto) || monto <= 0 || !fecha) {
     alert("Por favor, completa el nombre, el monto y la fecha.");
     return;
   }
 
-  const nuevoGasto = {
-    id: Date.now().toString(), // ID único
+  gastos.push({
+    id: Date.now().toString(),
     nombre: nombre,
     monto: monto,
-    fecha: fecha,
-    pagado: false
-  };
-
-  gastos.push(nuevoGasto);
+    fecha: fecha
+  });
   
   document.getElementById("nombre-gasto").value = "";
   document.getElementById("monto-gasto").value = "";
-  document.getElementById("fecha-gasto").value = "";
-
-  renderizarGastosProximos();
+  // La fecha se queda como está para que no tengas que ponerla de nuevo
+  
+  renderizarListas();
   guardarDatos();
 }
 
 function marcarPagado(id) {
   const index = gastos.findIndex(g => g.id === id);
   if (index !== -1) {
-    // Se marca como pagado (lo que lo quita de la lista de próximos y lo suma a gastados)
-    gastos[index].pagado = true;
+    const gastoPagado = gastos[index];
     
-    // Aquí podríamos calcular la próxima fecha (sumar 30 días) y crear un nuevo gasto pendiente
-    // para el próximo mes, pero eso lo haremos en el siguiente paso con el Historial.
+    // Lo agregamos al historial con la hora actual
+    historial.push({
+      nombre: gastoPagado.nombre,
+      monto: gastoPagado.monto,
+      timestamp: Date.now()
+    });
+
+    // Lo quitamos de la lista de pendientes
+    gastos.splice(index, 1);
     
-    renderizarGastosProximos();
+    renderizarListas();
     actualizarResumen();
   }
 }
 
 // --- INICIALIZAR ---
-// Poner la fecha de hoy por defecto en el input
 document.getElementById("fecha-gasto").valueAsDate = new Date();
 document.getElementById("ingreso").value = ingresoMensual > 0 ? ingresoMensual : "";
-renderizarGastosProximos();
+renderizarListas();
 actualizarResumen();
 </script>
 </body>
