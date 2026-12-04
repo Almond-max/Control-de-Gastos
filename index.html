@@ -105,6 +105,7 @@
   <div class="fila-inputs">
     <input id="nuevo-ingreso" type="number" inputmode="decimal" step="any" placeholder="Ej. 500">
     <button class="btn-agregar" onclick="sumarIngreso()" style="flex: 1; margin-top: 0;">Sumar</button>
+<button class="btn-agregar" onclick="restarIngreso()" style="flex: 1; margin-top: 0; background: var(--resta);">Restar</button>
   </div>
   <label>Programar un Gasto o Pago:</label>
   <div class="fila-inputs">
@@ -151,6 +152,8 @@ function toggleMenu() { document.getElementById("sidebar").classList.toggle("ope
 function toggleSubmenu() { const s = document.getElementById("submenu-temas"); const f = document.getElementById("icono-flecha"); s.classList.toggle("active"); f.textContent = s.classList.contains("active") ? "▲" : "▼"; }
 function cambiarPantalla(id) { document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa')); document.getElementById('pantalla-' + id).classList.add('activa'); if(id === 'calc') actualizarCalculadora(); }
 function verificarPagoInstantaneo() { const c = document.getElementById("categoria-gasto").value; document.getElementById("div-categoria-instantanea").style.display = (c === "instantaneo") ? "block" : "none"; }
+
+// TEMAS
 (function() { const t = localStorage.getItem("budget-theme") || "auto"; let e = t; if (t === "auto") { e = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } const c = { light: "#f2f4f8", dark: "#1c1c1e", amoled: "#000000" }; document.documentElement.style.backgroundColor = c[e] || "#f2f4f8"; })();
 const THEME_KEY = "budget-theme"; const themeMeta = document.querySelector('meta[name="theme-color"]'); const buttons = document.querySelectorAll(".submenu button"); const mediaDark = window.matchMedia("(prefers-color-scheme: dark)"); const THEME_COLORS = { light: "#f2f4f8", dark: "#1c1c1e", amoled: "#000000" };
 function applyTheme(m) { let e = m; if (m === "auto") { e = mediaDark.matches ? "dark" : "light"; } document.body.setAttribute("data-theme", e); document.documentElement.style.backgroundColor = THEME_COLORS[e] || "#f2f4f8"; if (themeMeta) themeMeta.setAttribute("content", THEME_COLORS[e] || "#f2f4f8"); buttons.forEach(b => b.classList.toggle("active", b.dataset.mode === m)); }
@@ -158,13 +161,30 @@ function setTheme(m) { localStorage.setItem(THEME_KEY, m); applyTheme(m); }
 buttons.forEach(b => { b.addEventListener("click", () => setTheme(b.dataset.mode)); });
 mediaDark.addEventListener("change", () => { const s = localStorage.getItem(THEME_KEY) || "auto"; if (s === "auto") applyTheme("auto"); });
 setTheme(localStorage.getItem(THEME_KEY) || "auto");
+
+// DATOS
 let gastos = JSON.parse(localStorage.getItem("mis-gastos")) || [];
 let historial = JSON.parse(localStorage.getItem("mi-historial")) || [];
 let ingresoTotal = parseFloat(localStorage.getItem("mi-ingreso-total")) || 0;
 const formato = (n) => n.toLocaleString("es-PA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function obtenerEmoji(n) { n = n.toLowerCase(); if (n.includes("luz")) return "💡"; if (n.includes("agua")) return "💧"; if (n.includes("comida") || n.includes("super")) return "🍔"; if (n.includes("alquiler") || n.includes("renta")) return "🏠"; if (n.includes("internet") || n.includes("wifi")) return "🌐"; if (n.includes("transporte") || n.includes("gasolina")) return "🚌"; if (n.includes("netflix") || n.includes("spotify")) return "📺"; return "💸"; }
 function guardarDatos() { localStorage.setItem("mis-gastos", JSON.stringify(gastos)); localStorage.setItem("mi-historial", JSON.stringify(historial)); localStorage.setItem("mi-ingreso-total", ingresoTotal); }
-function sumarIngreso() { const i = document.getElementById("nuevo-ingreso"); const m = parseFloat(i.value); if (!isNaN(m) && m > 0) { ingresoTotal += m; i.value = ""; actualizarResumen(); } else { alert("Ingresa un monto válido."); } }
+
+// SUMAR Y RESTAR INGRESO
+function sumarIngreso() { 
+  const i = document.getElementById("nuevo-ingreso"); const m = parseFloat(i.value); 
+  if (!isNaN(m) && m > 0) { ingresoTotal += m; i.value = ""; actualizarResumen(); } 
+  else { alert("Ingresa un monto válido."); } 
+}
+function restarIngreso() {
+  const i = document.getElementById("nuevo-ingreso"); const m = parseFloat(i.value);
+  if (!isNaN(m) && m > 0) { 
+    if(ingresoTotal >= m) { ingresoTotal -= m; i.value = ""; actualizarResumen(); }
+    else { alert("No puedes restar más de lo que tienes."); }
+  } else { alert("Ingresa un monto válido."); }
+}
+
+// ACTUALIZAR RESUMEN
 function actualizarResumen() {
   let tp = historial.reduce((sum, g) => sum + g.monto, 0); let r = ingresoTotal - tp;
   document.getElementById("lbl-ingreso").textContent = "$" + formato(ingresoTotal);
@@ -175,6 +195,7 @@ function actualizarResumen() {
   if (r < 0) { t.classList.add("tarjeta-peligro"); b.classList.add("peligro"); } else { t.classList.remove("tarjeta-peligro"); b.classList.remove("peligro"); }
   guardarDatos();
 }
+
 function actualizarCalculadora() {
   if(ingresoTotal <= 0) return;
   const nec = ingresoTotal * 0.50; const ocio = ingresoTotal * 0.30; const ahorro = ingresoTotal * 0.20;
@@ -183,35 +204,55 @@ function actualizarCalculadora() {
   document.getElementById("gastado-nec").textContent = "$" + formato(gn); document.getElementById("gastado-ocio").textContent = "$" + formato(go);
   document.getElementById("barra-nec").style.width = Math.min((gn / nec) * 100, 100) + "%"; document.getElementById("barra-ocio").style.width = Math.min((go / ocio) * 100, 100) + "%";
 }
+
+// RENDERIZAR LISTAS (Asegurando que se muestren)
 function renderizarListas() {
   const hoy = new Date(); hoy.setHours(0,0,0,0); const en7 = new Date(hoy); en7.setDate(hoy.getDate() + 7);
-  const lp = document.getElementById("lista-proximos"); Array.from(lp.children).forEach(c => { if(c.id !== "vacio-proximos") c.remove(); });
-  const prox = gastos.filter(g => new Date(g.fecha + "T00:00:00") <= en7).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
-  document.getElementById("vacio-proximos").style.display = prox.length === 0 ? "block" : "none";
-  prox.forEach(g => { let f = new Date(g.fecha + "T00:00:00"); let col = g.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)'; lp.innerHTML += `<div class="gasto-item"><div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(g.nombre)} ${g.nombre}</span><span class="gasto-fecha">Vence: ${f.getDate()} ${f.toLocaleString('es', { month: 'short' })} • <b style="color:${col}">${g.categoria.toUpperCase()}</b></span></div><div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(g.monto)}</span><button class="btn-check" onclick="marcarPagado('${g.id}')">✓</button></div></div>`; });
-  const lt = document.getElementById("lista-todos"); Array.from(lt.children).forEach(c => { if(c.id !== "vacio-todos") c.remove(); });
-  document.getElementById("vacio-todos").style.display = gastos.length === 0 ? "block" : "none";
-  [...gastos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha)).forEach(g => { let f = new Date(g.fecha + "T00:00:00"); let col = g.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)'; lt.innerHTML += `<div class="gasto-item"><div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(g.nombre)} ${g.nombre}</span><span class="gasto-fecha">Vence: ${f.getDate()} ${f.toLocaleString('es', { month: 'short' })} • <b style="color:${col}">${g.categoria.toUpperCase()}</b></span></div><div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(g.monto)}</span><button class="btn-check" onclick="marcarPagado('${g.id}')">✓</button></div></div>`; });
-  const lh = document.getElementById("lista-historial"); Array.from(lh.children).forEach(c => { if(c.id !== "vacio-historial") c.remove(); });
-  document.getElementById("vacio-historial").style.display = historial.length === 0 ? "block" : "none";
-  [...historial].sort((a,b) => b.timestamp - a.timestamp).forEach((g, idx) => { let f = new Date(g.timestamp); let col = g.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)'; lh.innerHTML += `<div class="gasto-item" style="opacity:0.8;"><div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(g.nombre)} ${g.nombre}</span><span class="gasto-fecha">Pagado: ${f.getDate()} ${f.toLocaleString('es', { month: 'short' })} • <b style="color:${col}">${g.categoria.toUpperCase()}</b></span></div><div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(g.monto)}</span><button class="btn-borrar" onclick="eliminarDelHistorial(${idx})">🗑️</button></div></div>`; });
+  
+  const lp = document.getElementById("lista-proximos"); 
+  if(lp) {
+    Array.from(lp.children).forEach(c => { if(c.id !== "vacio-proximos") c.remove(); });
+    const prox = gastos.filter(g => new Date(g.fecha + "T00:00:00") <= en7).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
+    document.getElementById("vacio-proximos").style.display = prox.length === 0 ? "block" : "none";
+    prox.forEach(g => { let f = new Date(g.fecha + "T00:00:00"); let col = g.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)'; lp.innerHTML += `<div class="gasto-item"><div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(g.nombre)} ${g.nombre}</span><span class="gasto-fecha">Vence: ${f.getDate()} ${f.toLocaleString('es', { month: 'short' })} • <b style="color:${col}">${g.categoria.toUpperCase()}</b></span></div><div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(g.monto)}</span><button class="btn-check" onclick="marcarPagado('${g.id}')">✓</button></div></div>`; });
+  }
+
+  const lt = document.getElementById("lista-todos"); 
+  if(lt) {
+    Array.from(lt.children).forEach(c => { if(c.id !== "vacio-todos") c.remove(); });
+    document.getElementById("vacio-todos").style.display = gastos.length === 0 ? "block" : "none";
+    [...gastos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha)).forEach(g => { let f = new Date(g.fecha + "T00:00:00"); let col = g.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)'; lt.innerHTML += `<div class="gasto-item"><div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(g.nombre)} ${g.nombre}</span><span class="gasto-fecha">Vence: ${f.getDate()} ${f.toLocaleString('es', { month: 'short' })} • <b style="color:${col}">${g.categoria.toUpperCase()}</b></span></div><div style="display:flex; align-items:center; gap: 10px;"><span class="gasto-monto">$${formato(g.monto)}</span><button class="btn-check" onclick="marcarPagado('${g.id}')">✓</button></div></div>`; });
+  }
+
+  const lh = document.getElementById("lista-historial"); 
+  if(lh) {
+    Array.from(lh.children).forEach(c => { if(c.id !== "vacio-historial") c.remove(); });
+    document.getElementById("vacio-historial").style.display = historial.length === 0 ? "block" : "none";
+    [...historial].sort((a,b) => b.timestamp - a.timestamp).forEach((g, idx) => { let f = new Date(g.timestamp); let col = g.categoria === 'necesidad' ? 'var(--necesidad)' : 'var(--ocio)'; lh.innerHTML += `<div class="gasto-item" style="opacity:0.8;"><div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(g.nombre)} ${g.nombre}</span><span class="gasto-fecha">Pagado: ${f.getDate()} ${f.toLocaleString('es', { month: 'short' })} • <b style="color:${col}">${g.categoria.toUpperCase()}</b></span></div><div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(g.monto)}</span><button class="btn-borrar" onclick="eliminarDelHistorial(${idx})">🗑️</button></div></div>`; });
+  }
 }
+
 function agregarGasto() {
   const n = document.getElementById("nombre-gasto").value.trim(); const m = parseFloat(document.getElementById("monto-gasto").value); let c = document.getElementById("categoria-gasto").value; const f = document.getElementById("fecha-gasto").value;
   if (!n || isNaN(m) || m <= 0 || !f) { alert("Completa los datos."); return; }
-  if (c === "instantaneo") { let sc = document.getElementById("subcategoria-instantanea").value; historial.push({ nombre: n, monto: m, categoria: sc, timestamp: Date.now() }); } else { gastos.push({ id: Date.now().toString(), nombre: n, monto: m, categoria: c, fecha: f }); }
+  if (c === "instantaneo") { let sc = document.getElementById("subcategoria-instantanea").value; historial.push({ nombre: n, monto: m, categoria: sc, timestamp: Date.now() }); } 
+  else { gastos.push({ id: Date.now().toString(), nombre: n, monto: m, categoria: c, fecha: f }); }
   document.getElementById("nombre-gasto").value = ""; document.getElementById("monto-gasto").value = "";
-  renderizarListas(); actualizarResumen(); actualizarCalculadora(); guardarDatos();
+  renderizarListas(); actualizarResumen(); actualizarCalculadora();
 }
+
 function marcarPagado(id) {
   const i = gastos.findIndex(g => g.id === id);
-  if (i !== -1) { const g = gastos[i]; historial.push({ nombre: g.nombre, monto: g.monto, categoria: g.categoria, timestamp: Date.now() }); gastos.splice(i, 1); renderizarListas(); actualizarResumen(); actualizarCalculadora(); guardarDatos(); }
+  if (i !== -1) { const g = gastos[i]; historial.push({ nombre: g.nombre, monto: g.monto, categoria: g.categoria, timestamp: Date.now() }); gastos.splice(i, 1); renderizarListas(); actualizarResumen(); actualizarCalculadora(); }
 }
+
 function eliminarDelHistorial(i) {
-  if(confirm("¿Borrar este pago del historial? El dinero vuelve a tu presupuesto.")) { historial.splice(i, 1); renderizarListas(); actualizarResumen(); actualizarCalculadora(); guardarDatos(); }
+  if(confirm("¿Borrar este pago del historial? El dinero vuelve a tu presupuesto.")) { historial.splice(i, 1); renderizarListas(); actualizarResumen(); actualizarCalculadora(); }
 }
+
+// INICIALIZAR
 document.getElementById("fecha-gasto").valueAsDate = new Date();
-renderizarListas(); actualizarResumen(); actualizarCalculadora();
+renderizarListas(); 
+actualizarResumen(); 
+actualizarCalculadora();
 </script>
-</body>
-</html>
