@@ -76,10 +76,10 @@
   .gasto-fecha { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
   .gasto-monto { font-weight: bold; font-size: 16px; color: var(--text); }
   .btn-check { background: var(--suma); color: white; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .btn-borrar { background: transparent; color: var(--resta); font-size: 20px; padding: 0 10px; }
   
   .vacio { text-align: center; color: var(--text-soft); font-size: 14px; margin-top: 20px; font-style: italic; }
   
-  /* Título de sección */
   .seccion-titulo { font-size: 18px; font-weight: bold; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 5px; margin-top: 10px;}
 </style>
 </head>
@@ -235,7 +235,6 @@ function actualizarResumen() {
   const inputIngreso = document.getElementById("ingreso").value;
   ingresoMensual = parseFloat(inputIngreso) || 0;
   
-  // Sumar lo que ya está en el historial
   let totalPagado = historial.reduce((sum, g) => sum + g.monto, 0); 
   let restante = ingresoMensual - totalPagado;
 
@@ -298,11 +297,11 @@ function renderizarListas() {
   const hist = [...historial].sort((a,b) => b.timestamp - a.timestamp); // Más recientes primero
   
   document.getElementById("vacio-historial").style.display = hist.length === 0 ? "block" : "none";
-  hist.forEach(gasto => {
+  hist.forEach((gasto, index) => {
     const fObj = new Date(gasto.timestamp);
     listaHistorial.innerHTML += `<div class="gasto-item" style="opacity:0.8;">
         <div class="gasto-info"><span class="gasto-nombre">${obtenerEmoji(gasto.nombre)} ${gasto.nombre}</span><span class="gasto-fecha">Pagado: ${fObj.getDate()} ${fObj.toLocaleString('es', { month: 'short' })} - ${fObj.getHours()}:${fObj.getMinutes().toString().padStart(2,'0')}</span></div>
-        <div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(gasto.monto)}</span></div>
+        <div style="display:flex; align-items:center;"><span class="gasto-monto">$${formato(gasto.monto)}</span><button class="btn-borrar" onclick="eliminarDelHistorial(${index})">🗑️</button></div>
       </div>`;
   });
 }
@@ -327,7 +326,6 @@ function agregarGasto() {
   
   document.getElementById("nombre-gasto").value = "";
   document.getElementById("monto-gasto").value = "";
-  // La fecha se queda como está para que no tengas que ponerla de nuevo
   
   renderizarListas();
   guardarDatos();
@@ -338,16 +336,22 @@ function marcarPagado(id) {
   if (index !== -1) {
     const gastoPagado = gastos[index];
     
-    // Lo agregamos al historial con la hora actual
     historial.push({
       nombre: gastoPagado.nombre,
       monto: gastoPagado.monto,
       timestamp: Date.now()
     });
 
-    // Lo quitamos de la lista de pendientes
     gastos.splice(index, 1);
     
+    renderizarListas();
+    actualizarResumen();
+  }
+}
+
+function eliminarDelHistorial(index) {
+  if(confirm("¿Seguro que quieres eliminar este registro del historial? El dinero volverá a tu presupuesto.")) {
+    historial.splice(index, 1);
     renderizarListas();
     actualizarResumen();
   }
